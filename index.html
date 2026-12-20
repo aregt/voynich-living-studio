@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voynich Living Manuscript Studio</title>
+  <link rel="stylesheet" href="./static/styles.css" />
+  <script src="./static/vendor/openseadragon.min.js"></script>
+</head>
+<body data-view-mode="read">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btnToggleLeft" class="icon-btn" title="Kenar çubuğunu aç/kapat" aria-label="Kenar çubuğu">☰</button>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">❖</span>
+        <strong class="brand-title" title="Voynich Living Manuscript Studio">Voynich Studio</strong>
+      </div>
+      <div class="page-nav" role="group" aria-label="Yaprak gezintisi">
+        <button id="btnPrevPage" class="icon-btn" title="Önceki yaprak">◀</button>
+        <span id="topPageLabel" class="page-pill">—</span>
+        <button id="btnNextPage" class="icon-btn" title="Sonraki yaprak">▶</button>
+      </div>
+      <button id="btnReturnOrigin" class="btn btn-sm btn-accent hidden" title="Karşılaştırma öncesi konuma dön">↩ Önceki konuma dön</button>
+    </div>
+
+    <div class="topbar-center">
+      <div class="segmented" role="group" aria-label="Çalışma biçimi">
+        <button id="viewRead" class="seg-btn active" data-view="read">Oku</button>
+        <button id="viewInspect" class="seg-btn" data-view="inspect">İncele</button>
+        <button id="viewCompare" class="seg-btn" data-view="compare">Karşılaştır</button>
+      </div>
+
+      <div class="search-box">
+        <input id="globalSearch" class="search-input" type="search" placeholder="Kitapta ara (daldy, dalkar...)" />
+        <select id="searchScope" class="scope-select" aria-label="Arama kapsamı">
+          <option value="page">Bu yaprak</option>
+          <option value="all">Tüm kitap</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button id="btnFitPage" class="btn btn-sm" title="Yaprağı ekrana sığdır">Sayfaya sığdır</button>
+      <button id="btnToggleReadings" class="btn btn-sm active" title="Fonetik okuma ve Türkçe anlamları kitap üzerinde göster/gizle">Okuma &amp; Anlam</button>
+
+      <div id="drawMenuWrap" class="dropdown">
+        <button id="btnDrawMenu" class="btn btn-sm" aria-haspopup="true" aria-expanded="false">İşaretle ▾</button>
+        <div id="drawMenu" class="dropdown-menu hidden">
+          <button class="menu-item active" data-mode="select">Seç / Gezin</button>
+          <button class="menu-item" data-mode="rect">Kutu Çiz</button>
+          <button class="menu-item" data-mode="poly">Çokgen Çiz</button>
+        </div>
+      </div>
+
+      <div id="toolsMenuWrap" class="dropdown">
+        <button id="btnToolsMenu" class="btn btn-sm" aria-haspopup="true" aria-expanded="false">Araçlar ▾</button>
+        <div id="toolsMenu" class="dropdown-menu dropdown-menu-right hidden">
+          <button id="btnScanTiff" class="menu-item">Yeni TIFF Tara (beinecke_hires)</button>
+          <button id="btnIntegrity" class="menu-item">Bütünlük Denetimi</button>
+          <button id="btnExport" class="menu-item">JSON Dışa Aktar</button>
+          <hr class="menu-sep" />
+          <div id="toolsMetaInfo" class="menu-meta">Çevrimdışı DZI · PNG</div>
+        </div>
+      </div>
+
+      <a id="staticShowcaseLink" class="static-showcase-link hidden" href="https://github.com/aregt/voynich-open-research" target="_blank" rel="noopener noreferrer">Salt-okunur Canlı Vitrin · GitHub'da Katkı Ver</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT SIDEBAR -->
+    <aside id="leftPanel" class="panel left-panel">
+      <section class="panel-section">
+        <div class="section-head">
+          <h3>Yapraklar</h3>
+          <span id="pagesCount" class="count-pill">0</span>
+        </div>
+        <div id="pagesList" class="pages-list"></div>
+      </section>
+
+      <section class="panel-section occ-section">
+        <div class="section-head">
+          <h3 id="occHeading">Kesitler</h3>
+          <span id="occCount" class="count-pill">0</span>
+        </div>
+        <div id="occList" class="occ-list"></div>
+      </section>
+
+      <details class="panel-accordion" open>
+        <summary>
+          <span>Katmanlar</span>
+          <span class="summary-hint">Görünürlük</span>
+        </summary>
+        <div id="layersList" class="layers-list"></div>
+      </details>
+
+      <details class="panel-accordion">
+        <summary>
+          <span>Filtreler</span>
+          <span class="summary-hint">Durum &amp; Kaynak</span>
+        </summary>
+        <div class="filters-body">
+          <label class="field-label">Araştırma durumu
+            <select id="filterStatus">
+              <option value="">Tümü</option>
+              <option value="observation">⚪ Gözlem</option>
+              <option value="hypothesis">🔵 Hipotez</option>
+              <option value="under_review">🟡 İnceleniyor</option>
+              <option value="verified">🟢 Doğrulandı</option>
+              <option value="refuted">🔴 Çürütüldü</option>
+            </select>
+          </label>
+          <label class="field-label">Kaynak
+            <select id="filterSource">
+              <option value="">Tüm Kaynaklar</option>
+            </select>
+          </label>
+        </div>
+      </details>
+    </aside>
+
+    <!-- CENTER STAGE + COLLAPSIBLE COMPARISON DESK -->
+    <section class="center-column">
+      <div class="viewer-wrap" id="viewerWrap">
+        <div id="osdViewer" class="osd-viewer"></div>
+        <svg id="overlaySvg" class="overlay-svg"></svg>
+
+        <!-- Error Fallback Overlay (shown only if DZI fails) -->
+        <div id="viewerErrorOverlay" class="viewer-error hidden">
+          <div class="viewer-error-card">
+            <h4>Görüntü açılamadı</h4>
+            <p id="viewerErrorMsg">Yüksek çözünürlüklü yaprak döşemeleri yüklenemedi.</p>
+            <img id="viewerFallbackImg" class="fallback-preview hidden" alt="Yaprak önizlemesi" />
+            <div class="viewer-error-actions">
+              <button id="btnRetryViewer" class="btn btn-primary btn-sm">Yeniden dene</button>
+            </div>
+            <details class="tech-details">
+              <summary>Teknik ayrıntı</summary>
+              <pre id="viewerErrorDetail"></pre>
+            </details>
+          </div>
+        </div>
+
+        <div id="viewerHud" class="viewer-hud state-loading">Yükleniyor…</div>
+        <div id="pureViewHint" class="pure-hint hidden">Özgün görünüm (tuşu bırakınca işaretler döner)</div>
+        <button id="btnFinishPoly" class="btn btn-primary poly-finish hidden">Çokgeni Tamamla</button>
+      </div>
+
+      <section id="bottomPanel" class="panel bottom-panel collapsed">
+        <div class="bottom-header" id="bottomHeaderBar">
+          <div class="bottom-title-group">
+            <h3>Karşılaştırma Masası</h3>
+            <span id="compareCount" class="count-pill">0</span>
+          </div>
+          <div class="bottom-actions">
+            <button id="btnClearCompare" class="btn btn-sm">Temizle</button>
+            <button id="btnToggleCompare" class="btn btn-sm">Genişlet</button>
+          </div>
+        </div>
+        <div id="compareStrip" class="compare-strip">
+          <div class="empty-hint">Karşılaştırmak için sağ karttan “Masaya Ekle” düğmesine tıklayın.</div>
+        </div>
+      </section>
+    </section>
+
+    <!-- RIGHT RESEARCH MARGINALIUM PANEL -->
+    <aside id="rightPanel" class="panel right-panel">
+      <div id="emptyInspector" class="empty-inspector">
+        <h3>Kenar Notu &amp; İnceleme</h3>
+        <p>Yaprak üzerindeki bir yazıyı seçin veya üst menüden <strong>İşaretle</strong> ile yeni bir kesit çizin.</p>
+        <p class="muted-note">İpucu: <kbd>Boşluk</kbd> veya <kbd>H</kbd> tuşuna basılı tutarak bütün işaretleri geçici olarak gizleyebilirsiniz.</p>
+      </div>
+
+      <div id="inspectorBody" class="inspector-body hidden">
+        <div class="inspector-scroll">
+          <div class="inspector-header">
+            <div>
+              <div class="insp-title-row">
+                <span id="inspNumBadge" class="num-badge">#1</span>
+                <h3 id="inspTitle">—</h3>
+              </div>
+              <div id="inspLocationLine" class="insp-location">—</div>
+            </div>
+            <div class="inspector-header-right">
+              <span id="inspStatusBadge" class="status-pill">—</span>
+              <button id="btnCloseInspector" class="icon-btn" title="Kenar notunu kapat (Oku)">✕</button>
+            </div>
+          </div>
+
+          <div class="crop-preview-box">
+            <img id="inspCropImg" alt="Seçili kesit" />
+            <div class="crop-toolbar">
+              <span id="inspCoords" class="coords-caption"></span>
+              <button id="btnContextCycle" class="btn btn-sm" title="Kesit → Çevre → Yaprak görünüm döngüsü">Çevresini göster</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label class="field-label">EVA Etiketi
+              <input id="inspLabel" type="text" />
+            </label>
+            <label class="field-label">Araştırma durumu
+              <select id="inspStatus">
+                <option value="observation">⚪ Gözlem</option>
+                <option value="hypothesis">🔵 Hipotez</option>
+                <option value="under_review">🟡 İnceleniyor</option>
+                <option value="verified">🟢 Doğrulandı</option>
+                <option value="refuted">🔴 Çürütüldü</option>
+              </select>
+            </label>
+            <label class="field-label">Fonetik okuma (yaprak üstü)
+              <input id="inspPhonetic" type="text" placeholder="örn. dal-dı / sak-su?" />
+            </label>
+            <label class="field-label">Türkçe anlam önerisi (yaprak altı)
+              <input id="inspMeaning" type="text" placeholder="örn. dalmak / su kanalı?" />
+            </label>
+            <label class="field-label field-span-2">Konum açıklaması
+              <input id="inspLocationInput" type="text" placeholder="örn. Soldan 3. figür üstü" />
+            </label>
+            <label class="field-label">Katman
+              <select id="inspLayer">
+                <option value="L0">Sayfa (L0)</option>
+                <option value="L1">Figür ve Satır (L1)</option>
+                <option value="L2">Kelime (L2)</option>
+                <option value="L3">Kök ve Ek (L3)</option>
+                <option value="L4">Fonetik Okuma (L4)</option>
+                <option value="L5">Kelime Öbeği (L5)</option>
+                <option value="L6">Cümle (L6)</option>
+                <option value="L7">Not ve Referans (L7)</option>
+              </select>
+            </label>
+            <div class="field-label tech-inline">
+              <span>Teknik kimlik</span>
+              <code id="inspTechId" class="mono-id">—</code>
+            </div>
+          </div>
+
+          <div class="inspector-actions">
+            <button id="btnSaveOcc" class="btn btn-primary btn-sm">Kaydet</button>
+            <button id="btnAddCompare" class="btn btn-sm">Masaya Ekle</button>
+            <div id="occOpsWrap" class="dropdown">
+              <button id="btnOccOpsMenu" class="btn btn-sm" aria-haspopup="true">İşlemler ▾</button>
+              <div id="occOpsMenu" class="dropdown-menu dropdown-menu-right hidden">
+                <button id="btnSplitOcc" class="menu-item">Kesiti Böl (2 parça)</button>
+                <button id="btnMergeOcc" class="menu-item">Seçili Kesitleri Birleştir</button>
+                <hr class="menu-sep" />
+                <button id="btnDeleteOcc" class="menu-item menu-danger">Kesiti Sil</button>
+              </div>
+            </div>
+          </div>
+
+          <section class="sub-card">
+            <div class="sub-card-head">
+              <h4 id="similarTitle">Seçili örnek + diğer 0 kayıt</h4>
+              <span id="similarMethod" class="method-pill">Aynı EVA etiketi</span>
+            </div>
+            <div id="similarList" class="similar-list"></div>
+          </section>
+
+          <section class="sub-card wiki-card">
+            <div class="wiki-tabs" role="tablist">
+              <button id="tabOccWiki" class="wiki-tab active" data-wiki-scope="occurrence" role="tab">Bu kesite not</button>
+              <button id="tabFormWiki" class="wiki-tab" data-wiki-scope="form" role="tab">Ortak sözlük maddesi</button>
+            </div>
+            <div class="wiki-subbar">
+              <span id="wikiScopeDesc" class="wiki-scope-desc">Yalnızca bu örneğe aittir.</span>
+              <div class="wiki-view-toggle">
+                <button id="btnWikiRead" class="mini-tab">Oku</button>
+                <button id="btnWikiEdit" class="mini-tab active">Düzenle</button>
+              </div>
+            </div>
+            <textarea id="wikiEditor" class="wiki-editor" rows="7" placeholder="Araştırma notlarınızı Markdown biçiminde yazın..."></textarea>
+            <div id="wikiPreview" class="wiki-preview hidden"></div>
+            <div id="wikiConflictBox" class="conflict-box hidden">
+              <strong>Çakışma tespit edildi:</strong> Dosya disk üzerinde başka bir oturumda değişmiş. İki sürüm de korunuyor; inceleyip yeniden kaydedebilirsiniz.
+              <pre id="wikiConflictDisk"></pre>
+              <button id="btnResolveOverwrite" class="btn btn-sm">Kendi sürümümle kaydet</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Sticky Footer Bar: always reachable at 1280x720 -->
+        <div class="inspector-sticky-bar">
+          <span id="wikiStatusLabel" class="wiki-status">Kaydedildi</span>
+          <button id="btnSaveWiki" class="btn btn-primary btn-sm">Notu Kaydet</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./static/app.js"></script>
+</body>
+</html>
