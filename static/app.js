@@ -1,26 +1,369 @@
 /* Voynich Living Manuscript Studio — Step A Archival Workbench */
 const STORAGE_KEY = "voynich_studio_state_v1";
+const LANG_STORAGE_KEY = "voynich_studio_lang_v1";
 
 const LAYER_DEFS = [
-  { id: "L0", name: "Sayfa", color: "#8c8273" },
-  { id: "L1", name: "Figür ve Satır", color: "#2b6cb0" },
-  { id: "L2", name: "Kelime", color: "#175d5b" },
-  { id: "L3", name: "Kök ve Ek", color: "#b7791f" },
-  { id: "L4", name: "Fonetik Okuma", color: "#6b46c1" },
-  { id: "L5", name: "Kelime Öbeği", color: "#91482f" },
-  { id: "L6", name: "Cümle", color: "#2c7a7b" },
-  { id: "L7", name: "Not ve Referans", color: "#975a16" },
+  { id: "L0", color: "#8c8273" },
+  { id: "L1", color: "#2b6cb0" },
+  { id: "L2", color: "#175d5b" },
+  { id: "L3", color: "#b7791f" },
+  { id: "L4", color: "#6b46c1" },
+  { id: "L5", color: "#91482f" },
+  { id: "L6", color: "#2c7a7b" },
+  { id: "L7", color: "#975a16" },
 ];
 
-const STATUS_LABELS = {
-  observation: "⚪ Gözlem",
-  hypothesis: "🔵 Hipotez",
-  under_review: "🟡 İnceleniyor",
-  verified: "🟢 Doğrulandı",
-  refuted: "🔴 Çürütüldü",
+const I18N = {
+  en: {
+    toggle_left_title: "Toggle sidebar",
+    sidebar_aria: "Sidebar",
+    page_nav_aria: "Folio navigation",
+    prev_folio_title: "Previous folio",
+    next_folio_title: "Next folio",
+    return_origin: "↩ Return to previous view",
+    return_origin_title: "Return to location before jumping",
+    view_mode_aria: "Workspace mode",
+    view_read: "Read",
+    view_inspect: "Inspect",
+    view_compare: "Compare",
+    search_placeholder: "Search manuscript (daldy, dalkar...)",
+    search_scope_aria: "Search scope",
+    scope_page: "This folio",
+    scope_all: "Whole book",
+    fit_folio: "Fit folio",
+    fit_folio_title: "Fit folio to screen",
+    readings_gloss: "Readings & Gloss",
+    readings_gloss_title: "Show/hide phonetic readings and gloss proposals on folio",
+    mode_select: "Select / Pan",
+    mode_rect: "Draw Box",
+    mode_poly: "Draw Polygon",
+    annotate_menu: "Annotate ▾",
+    draw_rect_menu: "Draw Box ▾",
+    draw_poly_menu: "Draw Polygon ▾",
+    tools_menu: "Tools ▾",
+    scan_tiffs: "Scan New TIFFs (beinecke_hires)",
+    integrity_check: "Integrity Check",
+    export_json: "Export JSON",
+    static_showcase_badge: "Read-only Live Showcase · Contribute on GitHub",
+    lang_aria: "Language",
+    folios_heading: "Folios",
+    occurrences_this_folio: "Occurrences",
+    occurrences_all_book: "All-book occurrences",
+    layers_heading: "Layers",
+    layers_hint: "Visibility",
+    filters_heading: "Filters",
+    filters_hint: "Status & Source",
+    research_status_label: "Research status",
+    filter_all: "All",
+    source_label: "Source",
+    source_all: "All Sources",
+    layer_L0: "Folio",
+    layer_L1: "Figures & Lines",
+    layer_L2: "Word",
+    layer_L3: "Morpheme / Affix",
+    layer_L4: "Phonetic Reading",
+    layer_L5: "Phrase",
+    layer_L6: "Sentence",
+    layer_L7: "Notes & Refs",
+    layer_opt_L0: "Folio (L0)",
+    layer_opt_L1: "Figures & Lines (L1)",
+    layer_opt_L2: "Word (L2)",
+    layer_opt_L3: "Morpheme / Affix (L3)",
+    layer_opt_L4: "Phonetic Reading (L4)",
+    layer_opt_L5: "Phrase (L5)",
+    layer_opt_L6: "Sentence (L6)",
+    layer_opt_L7: "Notes & Refs (L7)",
+    status_observation: "⚪ Observation",
+    status_hypothesis: "🔵 Hypothesis",
+    status_under_review: "🟡 Under review",
+    status_verified: "🟢 Verified",
+    status_refuted: "🔴 Refuted",
+    viewer_error_title: "Image failed to load",
+    viewer_error_msg: "High-resolution folio tiles could not be loaded.",
+    viewer_error_unknown: "Unknown viewer error",
+    viewer_no_source: "No DZI or preview source found for this folio.",
+    viewer_osd_missing: "OpenSeadragon library could not be loaded.",
+    viewer_osd_missing_detail: "Local static/vendor/openseadragon.min.js is missing or corrupted.",
+    viewer_open_failed: "High-resolution folio could not be opened.",
+    viewer_tile_failed: "Folio tile failed to load.",
+    fallback_preview_alt: "Folio preview",
+    retry: "Retry",
+    tech_details: "Technical details",
+    hud_loading: "Loading…",
+    hud_preview: "Preparing preview…",
+    hud_ready: "Ready · {folio}",
+    hud_error: "Image failed to load",
+    pure_view_hint: "Pure view (release key to restore overlays)",
+    finish_polygon: "Finish Polygon",
+    compare_desk_heading: "Comparison Desk",
+    clear: "Clear",
+    expand: "Expand",
+    collapse: "Collapse",
+    compare_empty_hint: "Click “Add to desk” on the right card to compare occurrences.",
+    compare_remove_title: "Remove from desk",
+    compare_ctx_crop: "Crop",
+    compare_ctx_context: "Context",
+    compare_go_source: "Go to source",
+    empty_inspector_html: `<h3>Marginalia &amp; Inspection</h3><p>Select an occurrence on the folio or choose <strong>Annotate</strong> in the top bar to draw a new crop.</p><p class="muted-note">Tip: Hold <kbd>Space</kbd> or <kbd>H</kbd> to temporarily hide all overlays.</p>`,
+    empty_inspector_static_html: `<h3>Marginalia &amp; Inspection</h3><p>Select an occurrence on the folio to inspect its high-resolution crop, phonetic/gloss proposals, and research notes.</p><p class="muted-note">This is a read-only live showcase. Use the GitHub link in the top bar to contribute or suggest edits.</p><p class="muted-note">Tip: Hold <kbd>Space</kbd> or <kbd>H</kbd> to temporarily hide all overlays.</p>`,
+    close_inspector_title: "Close inspector (Read)",
+    selected_crop_alt: "Selected crop",
+    ctx_cycle_title: "Crop → Context → Folio view cycle",
+    ctx_show_context: "Show context",
+    ctx_show_folio: "Full folio",
+    ctx_zoom_crop: "Zoom to crop",
+    eva_label: "EVA Label",
+    phonetic_reading_label: "Phonetic reading (above)",
+    phonetic_placeholder: "e.g. dal-di / sak-su?",
+    meaning_proposal_label: "Meaning proposal (below)",
+    meaning_placeholder: "e.g. dive / water channel?",
+    location_note_label: "Location note",
+    location_placeholder: "e.g. Above 3rd figure from left",
+    location_empty: "No location note yet",
+    layer_label: "Layer",
+    tech_id_label: "Technical ID",
+    save: "Save",
+    add_to_desk: "Add to desk",
+    actions_menu: "Actions ▾",
+    split_crop: "Split Crop (2 parts)",
+    merge_crops: "Merge Selected Crops",
+    delete_crop: "Delete Crop",
+    similar_title: "Selected item + {count} other records",
+    same_eva_label: "Same EVA label",
+    no_other_records: "No other records.",
+    search_all_btn: "Search all",
+    wiki_tab_occ: "Note for this crop",
+    wiki_tab_form: "Shared form entry",
+    wiki_desc_occ: "Applies only to this occurrence; does not affect other folios.",
+    wiki_desc_form: "Shared lexicon entry for all “{eva}” occurrences.",
+    wiki_read: "Read",
+    wiki_edit: "Edit",
+    wiki_placeholder: "Write research notes in Markdown...",
+    conflict_title: "Conflict detected:",
+    conflict_body: "The file changed on disk in another session. Both versions are preserved; review and save again.",
+    conflict_overwrite: "Save my version",
+    wiki_loading: "Loading…",
+    wiki_saved: "Saved",
+    wiki_saved_check: "Saved ✓",
+    wiki_new_note: "New note",
+    wiki_draft_restored: "Draft restored",
+    wiki_draft_browser: "Unsaved draft (stored in browser)",
+    wiki_draft_session: "Unsaved draft (this session only)",
+    wiki_conflict: "Conflict!",
+    wiki_readonly: "Read-only",
+    wiki_no_note_yet: "No note yet",
+    save_note: "Save Note",
+    page_meta_sub: "{count} records · {w}×{h}",
+    opacity_title: "Opacity",
+    opacity_label: "Opacity",
+    no_matches: "No matching records found.",
+    pager_prev: "Prev",
+    pager_next: "Next",
+    cluster_zoom_aria: "Zoom to {count} words in this area",
+    split_holdout_title: "Locked blind test set (V10.0 Prospective Hold-out)",
+    split_dev_title: "Locked split: Development{grp}",
+    split_val_title: "Locked split: Validation{grp}",
+    toast_viewer_not_ready: "Cannot annotate until the image is ready.",
+    toast_occ_created: "Crop created: {label}",
+    toast_poly_saved: "Polygon saved: {label}",
+    toast_scan_done: "Scan complete: +{added} new folios ({skipped} existing)",
+    toast_integrity_ok: "Integrity OK ({pages} folios, {occs} crops)",
+    toast_integrity_err: "Integrity errors: {count}",
+    toast_exported: "JSON exported: {filename}",
+    toast_occ_saved: "Occurrence details saved",
+    toast_added_compare: "Added to Comparison Desk",
+    toast_occ_split: "Crop split into two parts",
+    toast_merge_need_two: "Shift+Click at least 2 crops to merge",
+    toast_occ_merged: "Crops merged",
+    toast_occ_deleted: "Crop deleted",
+    toast_wiki_occ_saved: "Occurrence note saved",
+    toast_wiki_form_saved: "Shared form entry saved",
+    toast_wiki_conflict: "File changed externally — both versions preserved.",
+    toast_wiki_save_err: "Could not save note: {msg}",
+    prompt_new_crop: "New crop label (EVA or observation name):",
+    prompt_new_poly: "Polygon region/crop label:",
+    prompt_merge_label: "Merged crop label:",
+    confirm_delete_crop: "Delete crop “{label}”?",
+    boot_no_source: "Neither local FastAPI (/api/health) nor static bundle (./data/bundle.json) could be loaded.",
+    boot_failed: "Studio failed to start.",
+  },
+  tr: {
+    toggle_left_title: "Kenar çubuğunu aç/kapat",
+    sidebar_aria: "Kenar çubuğu",
+    page_nav_aria: "Yaprak gezintisi",
+    prev_folio_title: "Önceki yaprak",
+    next_folio_title: "Sonraki yaprak",
+    return_origin: "↩ Önceki konuma dön",
+    return_origin_title: "Karşılaştırma öncesi konuma dön",
+    view_mode_aria: "Çalışma biçimi",
+    view_read: "Oku",
+    view_inspect: "İncele",
+    view_compare: "Karşılaştır",
+    search_placeholder: "Kitapta ara (daldy, dalkar...)",
+    search_scope_aria: "Arama kapsamı",
+    scope_page: "Bu yaprak",
+    scope_all: "Tüm kitap",
+    fit_folio: "Sayfaya sığdır",
+    fit_folio_title: "Yaprağı ekrana sığdır",
+    readings_gloss: "Okuma & Anlam",
+    readings_gloss_title: "Fonetik okuma ve Türkçe anlamları kitap üzerinde göster/gizle",
+    mode_select: "Seç / Gezin",
+    mode_rect: "Kutu Çiz",
+    mode_poly: "Çokgen Çiz",
+    annotate_menu: "İşaretle ▾",
+    draw_rect_menu: "Kutu Çiz ▾",
+    draw_poly_menu: "Çokgen Çiz ▾",
+    tools_menu: "Araçlar ▾",
+    scan_tiffs: "Yeni TIFF Tara (beinecke_hires)",
+    integrity_check: "Bütünlük Denetimi",
+    export_json: "JSON Dışa Aktar",
+    static_showcase_badge: "Salt-okunur Canlı Vitrin · GitHub'da Katkı Ver",
+    lang_aria: "Dil",
+    folios_heading: "Yapraklar",
+    occurrences_this_folio: "Bu yapraktaki kesitler",
+    occurrences_all_book: "Tüm kitapta kesitler",
+    layers_heading: "Katmanlar",
+    layers_hint: "Görünürlük",
+    filters_heading: "Filtreler",
+    filters_hint: "Durum & Kaynak",
+    research_status_label: "Araştırma durumu",
+    filter_all: "Tümü",
+    source_label: "Kaynak",
+    source_all: "Tüm Kaynaklar",
+    layer_L0: "Sayfa",
+    layer_L1: "Figür ve Satır",
+    layer_L2: "Kelime",
+    layer_L3: "Kök ve Ek",
+    layer_L4: "Fonetik Okuma",
+    layer_L5: "Kelime Öbeği",
+    layer_L6: "Cümle",
+    layer_L7: "Not ve Referans",
+    layer_opt_L0: "Sayfa (L0)",
+    layer_opt_L1: "Figür ve Satır (L1)",
+    layer_opt_L2: "Kelime (L2)",
+    layer_opt_L3: "Kök ve Ek (L3)",
+    layer_opt_L4: "Fonetik Okuma (L4)",
+    layer_opt_L5: "Kelime Öbeği (L5)",
+    layer_opt_L6: "Cümle (L6)",
+    layer_opt_L7: "Not ve Referans (L7)",
+    status_observation: "⚪ Gözlem",
+    status_hypothesis: "🔵 Hipotez",
+    status_under_review: "🟡 İnceleniyor",
+    status_verified: "🟢 Doğrulandı",
+    status_refuted: "🔴 Çürütüldü",
+    viewer_error_title: "Görüntü açılamadı",
+    viewer_error_msg: "Yüksek çözünürlüklü yaprak döşemeleri yüklenemedi.",
+    viewer_error_unknown: "Bilinmeyen görüntüleyici hatası",
+    viewer_no_source: "Bu yaprak için DZI veya önizleme kaynağı bulunamadı.",
+    viewer_osd_missing: "OpenSeadragon kütüphanesi yüklenemedi.",
+    viewer_osd_missing_detail: "Yerel static/vendor/openseadragon.min.js dosyası eksik veya bozuk.",
+    viewer_open_failed: "Yüksek çözünürlüklü yaprak açılamadı.",
+    viewer_tile_failed: "Yaprak döşemesi yüklenemedi.",
+    fallback_preview_alt: "Yaprak önizlemesi",
+    retry: "Yeniden dene",
+    tech_details: "Teknik ayrıntı",
+    hud_loading: "Yükleniyor…",
+    hud_preview: "Önizleme hazırlanıyor…",
+    hud_ready: "Hazır · {folio}",
+    hud_error: "Görüntü açılamadı",
+    pure_view_hint: "Özgün görünüm (tuşu bırakınca işaretler döner)",
+    finish_polygon: "Çokgeni Tamamla",
+    compare_desk_heading: "Karşılaştırma Masası",
+    clear: "Temizle",
+    expand: "Genişlet",
+    collapse: "Daralt",
+    compare_empty_hint: "Karşılaştırmak için sağ karttan “Masaya Ekle” düğmesine tıklayın.",
+    compare_remove_title: "Masadan çıkar",
+    compare_ctx_crop: "Kesit",
+    compare_ctx_context: "Çevre",
+    compare_go_source: "Kaynağa Git",
+    empty_inspector_html: `<h3>Kenar Notu &amp; İnceleme</h3><p>Yaprak üzerindeki bir yazıyı seçin veya üst menüden <strong>İşaretle</strong> ile yeni bir kesit çizin.</p><p class="muted-note">İpucu: <kbd>Boşluk</kbd> veya <kbd>H</kbd> tuşuna basılı tutarak bütün işaretleri geçici olarak gizleyebilirsiniz.</p>`,
+    empty_inspector_static_html: `<h3>Kenar Notu &amp; İnceleme</h3><p>Yaprak üzerindeki bir yazıyı seçerek yüksek çözünürlüklü kesitini, fonetik okuma/anlam önerilerini ve araştırma notlarını inceleyebilirsiniz.</p><p class="muted-note">Bu görünüm salt-okunur canlı vitrindir. Katkı ve öneriler için üst şeritteki GitHub bağlantısını kullanabilirsiniz.</p><p class="muted-note">İpucu: <kbd>Boşluk</kbd> veya <kbd>H</kbd> tuşuna basılı tutarak bütün işaretleri geçici olarak gizleyebilirsiniz.</p>`,
+    close_inspector_title: "Kenar notunu kapat (Oku)",
+    selected_crop_alt: "Seçili kesit",
+    ctx_cycle_title: "Kesit → Çevre → Yaprak görünüm döngüsü",
+    ctx_show_context: "Çevresini göster",
+    ctx_show_folio: "Tam yaprağı göster",
+    ctx_zoom_crop: "Kesite yaklaş",
+    eva_label: "EVA Etiketi",
+    phonetic_reading_label: "Fonetik okuma (yaprak üstü)",
+    phonetic_placeholder: "örn. dal-dı / sak-su?",
+    meaning_proposal_label: "Türkçe anlam önerisi (yaprak altı)",
+    meaning_placeholder: "örn. dalmak / su kanalı?",
+    location_note_label: "Konum açıklaması",
+    location_placeholder: "örn. Soldan 3. figür üstü",
+    location_empty: "Konum açıklaması eklenmemiş",
+    layer_label: "Katman",
+    tech_id_label: "Teknik kimlik",
+    save: "Kaydet",
+    add_to_desk: "Masaya Ekle",
+    actions_menu: "İşlemler ▾",
+    split_crop: "Kesiti Böl (2 parça)",
+    merge_crops: "Seçili Kesitleri Birleştir",
+    delete_crop: "Kesiti Sil",
+    similar_title: "Seçili örnek + diğer {count} kayıt",
+    same_eva_label: "Aynı EVA etiketi",
+    no_other_records: "Başka kayıt yok.",
+    search_all_btn: "Tümünü ara",
+    wiki_tab_occ: "Bu kesite not",
+    wiki_tab_form: "Ortak sözlük maddesi",
+    wiki_desc_occ: "Yalnızca bu örneğe aittir; diğer yaprakları değiştirmez.",
+    wiki_desc_form: "Tüm “{eva}” örneklerinin paylaştığı ortak sözlük maddesidir.",
+    wiki_read: "Oku",
+    wiki_edit: "Düzenle",
+    wiki_placeholder: "Araştırma notlarınızı Markdown biçiminde yazın...",
+    conflict_title: "Çakışma tespit edildi:",
+    conflict_body: "Dosya disk üzerinde başka bir oturumda değişmiş. İki sürüm de korunuyor; inceleyip yeniden kaydedebilirsiniz.",
+    conflict_overwrite: "Kendi sürümümle kaydet",
+    wiki_loading: "Yükleniyor…",
+    wiki_saved: "Kaydedildi",
+    wiki_saved_check: "Kaydedildi ✓",
+    wiki_new_note: "Yeni not",
+    wiki_draft_restored: "Taslak geri yüklendi",
+    wiki_draft_browser: "Taslak bu tarayıcıda saklandı",
+    wiki_draft_session: "Taslak yalnızca bu oturumda",
+    wiki_conflict: "Çakışma!",
+    wiki_readonly: "Salt-okunur",
+    wiki_no_note_yet: "Henüz not yok",
+    save_note: "Notu Kaydet",
+    page_meta_sub: "{count} kayıt · {w}×{h}",
+    opacity_title: "Saydamlık ayarı",
+    opacity_label: "Saydamlık",
+    no_matches: "Eşleşen kayıt bulunamadı.",
+    pager_prev: "Önceki",
+    pager_next: "Sonraki",
+    cluster_zoom_aria: "Bu alandaki {count} kelimeye yaklaş",
+    split_holdout_title: "V10.0 kör test kümesi — kilitli",
+    split_dev_title: "Kilitli veri ayrımı: Development{grp}",
+    split_val_title: "Kilitli veri ayrımı: Validation{grp}",
+    toast_viewer_not_ready: "Görüntü hazır olmadan işaretleme yapılamaz.",
+    toast_occ_created: "Kesit oluşturuldu: {label}",
+    toast_poly_saved: "Çokgen kaydedildi: {label}",
+    toast_scan_done: "Tarama tamamlandı: +{added} yeni yaprak ({skipped} mevcut)",
+    toast_integrity_ok: "Bütünlük OK ({pages} yaprak, {occs} kesit)",
+    toast_integrity_err: "Hata: {count}",
+    toast_exported: "JSON dışa aktarıldı: {filename}",
+    toast_occ_saved: "Kesit bilgileri kaydedildi",
+    toast_added_compare: "Karşılaştırma masasına eklendi",
+    toast_occ_split: "Kesit iki parçaya bölündü",
+    toast_merge_need_two: "Birleştirmek için Shift+Tık ile en az 2 kesit seçin",
+    toast_occ_merged: "Kesitler birleştirildi",
+    toast_occ_deleted: "Kesit silindi",
+    toast_wiki_occ_saved: "Bu kesite özel not kaydedildi",
+    toast_wiki_form_saved: "Ortak sözlük maddesi kaydedildi",
+    toast_wiki_conflict: "Dosya dışarıda değişmiş — iki sürüm korundu.",
+    toast_wiki_save_err: "Not kaydedilemedi: {msg}",
+    prompt_new_crop: "Yeni kesit etiketi (EVA veya gözlem adı):",
+    prompt_new_poly: "Çokgen bölge/kesit etiketi:",
+    prompt_merge_label: "Birleştirilen kesit etiketi:",
+    confirm_delete_crop: "“{label}” kesitini silmek istiyor musunuz?",
+    boot_no_source: "Ne yerel FastAPI sunucusu (/api/health) ne de statik paket (./data/bundle.json) yüklenebildi.",
+    boot_failed: "Stüdyo başlatılamadı.",
+  },
 };
 
 const state = {
+  lang: "en",
   staticMode: false,
   bundle: null,
   pages: [],
@@ -53,10 +396,133 @@ const state = {
   listOffset: 0,
   listTotal: 0,
   searchMatches: new Set(),
+  wikiStatusKey: "wiki_saved",
+  wikiStatusDirty: false,
+  lastSimRes: null,
   drawRectStart: null,
   drawRectCurrent: null,
   polyPoints: [],
 };
+
+function t(key, vars = {}) {
+  const dict = I18N[state.lang] || I18N.en;
+  let str = dict[key] ?? I18N.en[key] ?? key;
+  for (const [k, v] of Object.entries(vars)) {
+    str = str.replaceAll(`{${k}}`, String(v));
+  }
+  return str;
+}
+
+function getLayerName(layerId) {
+  return t(`layer_${layerId}`);
+}
+
+function getStatusLabel(status) {
+  const key = `status_${status}`;
+  return I18N[state.lang]?.[key] || I18N.en[key] || status;
+}
+
+function loadSavedLang() {
+  try {
+    const saved = localStorage.getItem(LANG_STORAGE_KEY);
+    return saved === "tr" ? "tr" : "en";
+  } catch {
+    return "en";
+  }
+}
+
+function updateEmptyInspectorCopy() {
+  const emptyInsp = $("#emptyInspector");
+  if (!emptyInsp) return;
+  emptyInsp.innerHTML = state.staticMode ? t("empty_inspector_static_html") : t("empty_inspector_html");
+}
+
+function updateDrawMenuButtonLabel() {
+  const btn = $("#btnDrawMenu");
+  if (!btn) return;
+  btn.textContent =
+    state.mode === "rect" ? t("draw_rect_menu") : state.mode === "poly" ? t("draw_poly_menu") : t("annotate_menu");
+}
+
+function updateCompareToggleLabel() {
+  const btn = $("#btnToggleCompare");
+  if (!btn) return;
+  btn.textContent = state.viewMode === "compare" ? t("collapse") : t("expand");
+}
+
+function updateContextCycleLabel() {
+  const btn = $("#btnContextCycle");
+  if (!btn) return;
+  const keys = ["ctx_show_context", "ctx_show_folio", "ctx_zoom_crop"];
+  btn.textContent = t(keys[state.contextStage] || "ctx_show_context");
+}
+
+function applyViewerHudForCurrentState() {
+  const hud = $("#viewerHud");
+  if (!hud) return;
+  let text = t("hud_loading");
+  if (state.viewerState === "preview") text = t("hud_preview");
+  else if (state.viewerState === "ready") text = t("hud_ready", { folio: state.currentPage?.folio_code || "" });
+  else if (state.viewerState === "error") text = t("hud_error");
+  hud.textContent = text;
+  hud.className = `viewer-hud state-${state.viewerState}`;
+}
+
+function applyLanguage(lang, persist = true) {
+  state.lang = lang === "tr" ? "tr" : "en";
+  document.documentElement.lang = state.lang;
+  if (persist) {
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, state.lang);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  document.querySelectorAll(".lang-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.lang === state.lang);
+  });
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    el.title = t(el.dataset.i18nTitle);
+  });
+  document.querySelectorAll("[data-i18n-aria-label]").forEach((el) => {
+    el.setAttribute("aria-label", t(el.dataset.i18nAriaLabel));
+  });
+  document.querySelectorAll("[data-i18n-alt]").forEach((el) => {
+    el.alt = t(el.dataset.i18nAlt);
+  });
+
+  updateDrawMenuButtonLabel();
+  updateCompareToggleLabel();
+  applyViewerHudForCurrentState();
+  updateEmptyInspectorCopy();
+
+  renderPagesList();
+  renderOccurrencesList();
+  renderLayersUI();
+  renderCompareStrip();
+
+  if (state.selectedOcc) {
+    const occ = state.selectedOcc;
+    const folioShort = (occ.page_folio || state.currentPage?.folio_code || occ.page_id).split(" ")[0];
+    $("#inspLocationLine").textContent = `${folioShort} · ${occ.location_note || t("location_empty")}`;
+    $("#inspStatusBadge").textContent = getStatusLabel(occ.epistemic_status);
+    updateContextCycleLabel();
+    const target = getWikiTarget(occ, state.wikiScope);
+    $("#wikiScopeDesc").textContent = target.desc;
+    updateWikiStatusLabelKey(state.wikiStatusKey, state.wikiStatusDirty);
+    if (state.lastSimRes) {
+      renderSimilarList(occ, state.lastSimRes);
+    }
+  }
+}
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -119,7 +585,7 @@ async function detectRuntimeMode() {
     const bundle = await bundleRes.json();
     return { staticMode: true, bundle };
   }
-  throw new Error("Ne yerel FastAPI sunucusu (/api/health) ne de statik paket (./data/bundle.json) yüklenebildi.");
+  throw new Error(t("boot_no_source"));
 }
 
 function applyStaticModeUI() {
@@ -141,15 +607,7 @@ function applyStaticModeUI() {
     if (el) el.disabled = true;
   });
 
-  const emptyInsp = $("#emptyInspector");
-  if (emptyInsp) {
-    emptyInsp.innerHTML = `
-      <h3>Kenar Notu &amp; İnceleme</h3>
-      <p>Yaprak üzerindeki bir yazıyı seçerek yüksek çözünürlüklü kesitini, fonetik okuma/anlam önerilerini ve araştırma notlarını inceleyebilirsiniz.</p>
-      <p class="muted-note">Bu görünüm salt-okunur canlı vitrindir. Katkı ve öneriler için üst şeritteki GitHub bağlantısını kullanabilirsiniz.</p>
-      <p class="muted-note">İpucu: <kbd>Boşluk</kbd> veya <kbd>H</kbd> tuşuna basılı tutarak bütün işaretleri geçici olarak gizleyebilirsiniz.</p>
-    `;
-  }
+  updateEmptyInspectorCopy();
 
   state.wikiView = "read";
   $("#btnWikiRead").classList.add("active");
@@ -196,7 +654,7 @@ function queryStaticSimilar(occ, limit = 8) {
   );
   return {
     target_id: occ.id,
-    match_method: "Aynı EVA etiketi",
+    match_method: t("same_eva_label"),
     self_included: false,
     other_count: others.length,
     total_count: others.length + 1,
@@ -284,9 +742,9 @@ function setViewerState(kind, label) {
 }
 
 function showViewerError(message, detail) {
-  setViewerState("error", "Görüntü açılamadı");
+  setViewerState("error", t("hud_error"));
   $("#viewerErrorMsg").textContent = message;
-  $("#viewerErrorDetail").textContent = detail || "Bilinmeyen görüntüleyici hatası";
+  $("#viewerErrorDetail").textContent = detail || t("viewer_error_unknown");
   const fb = $("#viewerFallbackImg");
   if (state.currentPage?.preview_path) {
     fb.src = assetUrl(state.currentPage.preview_path);
@@ -313,19 +771,19 @@ function buildTileSource(page) {
 
 function initViewer(page, restoreViewport = null) {
   hideViewerError();
-  setViewerState("loading", "Yükleniyor…");
+  setViewerState("loading", t("hud_loading"));
   state.pendingViewport = restoreViewport;
 
   const tileSource = buildTileSource(page);
   if (!tileSource) {
-    showViewerError("Bu yaprak için DZI veya önizleme kaynağı bulunamadı.", JSON.stringify(page, null, 2));
+    showViewerError(t("viewer_no_source"), JSON.stringify(page, null, 2));
     return;
   }
 
   if (typeof OpenSeadragon === "undefined") {
     showViewerError(
-      "OpenSeadragon kütüphanesi yüklenemedi.",
-      "Yerel /static/vendor/openseadragon.min.js dosyası eksik veya bozuk."
+      t("viewer_osd_missing"),
+      t("viewer_osd_missing_detail")
     );
     return;
   }
@@ -347,7 +805,7 @@ function initViewer(page, restoreViewport = null) {
   });
 
   state.viewer.addHandler("open", () => {
-    setViewerState("preview", "Önizleme hazırlanıyor…");
+    setViewerState("preview", t("hud_preview"));
     if (state.pendingViewport) {
       const vp = state.pendingViewport;
       state.pendingViewport = null;
@@ -360,7 +818,7 @@ function initViewer(page, restoreViewport = null) {
   state.viewer.addHandler("tile-drawn", () => {
     if (state.viewerState !== "ready") {
       hideViewerError();
-      setViewerState("ready", `Hazır · ${state.currentPage?.folio_code || ""}`);
+      setViewerState("ready", t("hud_ready", { folio: state.currentPage?.folio_code || "" }));
       if (state.pendingFocus?.page_id === state.currentPage?.id) {
         zoomToOccurrence(state.pendingFocus, 1);
       }
@@ -371,7 +829,7 @@ function initViewer(page, restoreViewport = null) {
 
   state.viewer.addHandler("open-failed", (ev) => {
     showViewerError(
-      "Yüksek çözünürlüklü yaprak açılamadı.",
+      t("viewer_open_failed"),
       `source=${ev.source}\nmessage=${ev.message || "open-failed"}`
     );
   });
@@ -379,7 +837,7 @@ function initViewer(page, restoreViewport = null) {
   state.viewer.addHandler("tile-load-failed", (ev) => {
     if (state.viewerState !== "ready") {
       showViewerError(
-        "Yaprak döşemesi yüklenemedi.",
+        t("viewer_tile_failed"),
         `tile=${ev.tile?.url || "?"}\nmessage=${ev.message || "tile-load-failed"}`
       );
     }
@@ -418,11 +876,10 @@ function setViewMode(mode) {
   const toggleBtn = $("#btnToggleCompare");
   if (mode === "compare") {
     bottom.classList.remove("collapsed");
-    toggleBtn.textContent = "Daralt";
   } else {
     bottom.classList.add("collapsed");
-    toggleBtn.textContent = "Genişlet";
   }
+  updateCompareToggleLabel();
 
   savePersistedState();
   // Let CSS grid transition settle, then re-align SVG overlay without losing zoom/pan
@@ -441,7 +898,7 @@ function setDrawMode(mode) {
     return;
   }
   if (mode !== "select" && !state.viewerReady) {
-    toast("Görüntü hazır olmadan işaretleme yapılamaz.");
+    toast(t("toast_viewer_not_ready"));
     return;
   }
   state.mode = mode;
@@ -453,8 +910,7 @@ function setDrawMode(mode) {
   document.querySelectorAll("#drawMenu .menu-item").forEach((b) => {
     b.classList.toggle("active", b.dataset.mode === mode);
   });
-  const lbl = mode === "rect" ? "Kutu Çiz ▾" : mode === "poly" ? "Çokgen Çiz ▾" : "İşaretle ▾";
-  $("#btnDrawMenu").textContent = lbl;
+  updateDrawMenuButtonLabel();
   $("#btnDrawMenu").classList.toggle("active", mode !== "select");
 
   const svg = $("#overlaySvg");
@@ -690,7 +1146,7 @@ function renderOverlay() {
     marker.setAttribute("transform", `translate(${x} ${y})`);
     marker.setAttribute("role", "button");
     marker.setAttribute("tabindex", "0");
-    marker.setAttribute("aria-label", `Bu alandaki ${items.length} kelimeye yaklaş`);
+    marker.setAttribute("aria-label", t("cluster_zoom_aria", { count: items.length }));
     marker.innerHTML = `<rect width="38" height="20" rx="5"></rect><text x="19" y="14" text-anchor="middle">${items.length}</text>`;
     const focus = () => {
       const first = items[0];
@@ -746,15 +1202,15 @@ function renderOverlay() {
 function formatSplitBadgeHtml(page) {
   const sp = page?.research_split || "Unmapped";
   if (sp === "Prospective Hold-out") {
-    return `<span class="split-badge split-badge-holdout" title="V10.0 kör test kümesi — kilitli">🔒 HOLD-OUT</span>`;
+    return `<span class="split-badge split-badge-holdout" title="${escapeHtml(t("split_holdout_title"))}">🔒 HOLD-OUT</span>`;
   }
   if (sp === "Development") {
     const grp = page.research_group ? ` · ${escapeHtml(page.research_group)}` : "";
-    return `<span class="split-badge split-badge-dev" title="Kilitli veri ayrımı: Development${grp}">DEV</span>`;
+    return `<span class="split-badge split-badge-dev" title="${escapeHtml(t("split_dev_title", { grp }))}">DEV</span>`;
   }
   if (sp === "Validation") {
     const grp = page.research_group ? ` · ${escapeHtml(page.research_group)}` : "";
-    return `<span class="split-badge split-badge-val" title="Kilitli veri ayrımı: Validation${grp}">VAL</span>`;
+    return `<span class="split-badge split-badge-val" title="${escapeHtml(t("split_val_title", { grp }))}">VAL</span>`;
   }
   return "";
 }
@@ -772,7 +1228,7 @@ function renderPagesList() {
       <img class="page-thumb" src="${thumbSrc}" alt="${escapeHtml(p.folio_code)}" />
       <div style="min-width:0">
         <div class="page-meta-title">${escapeHtml(p.folio_code)}${splitBadge}</div>
-        <div class="page-meta-sub">${p.occurrence_count ?? 0} kayıt · ${p.width_px}×${p.height_px}</div>
+        <div class="page-meta-sub">${escapeHtml(t("page_meta_sub", { count: p.occurrence_count ?? 0, w: p.width_px, h: p.height_px }))}</div>
       </div>
     `;
     card.addEventListener("click", () => selectPage(p.id));
@@ -804,12 +1260,13 @@ function renderLayersUI() {
 
     const row = document.createElement("div");
     row.className = "layer-row";
+    const lName = getLayerName(l.id);
     row.innerHTML = `
-      <input type="checkbox" ${cfg.visible ? "checked" : ""} aria-label="${escapeHtml(l.name)}" />
+      <input type="checkbox" ${cfg.visible ? "checked" : ""} aria-label="${escapeHtml(lName)}" />
       <span class="layer-dot" style="background:${l.color}"></span>
-      <span class="layer-name" title="${l.id} · ${escapeHtml(l.name)}">${escapeHtml(l.name)}</span>
+      <span class="layer-name" title="${l.id} · ${escapeHtml(lName)}">${escapeHtml(lName)}</span>
       <span class="layer-count">${counts[l.id] || 0}</span>
-      <button class="layer-slider-btn" title="Saydamlık ayarı">◐</button>
+      <button class="layer-slider-btn" title="${escapeHtml(t("opacity_title"))}">◐</button>
     `;
     row.querySelector("input[type=checkbox]").addEventListener("change", (e) => {
       state.layers[l.id].visible = e.target.checked;
@@ -826,7 +1283,7 @@ function renderLayersUI() {
       const opRow = document.createElement("div");
       opRow.className = "layer-opacity-row";
       opRow.innerHTML = `
-        <span>Saydamlık</span>
+        <span>${escapeHtml(t("opacity_label"))}</span>
         <input type="range" min="0.1" max="1" step="0.05" value="${cfg.opacity}" />
         <span>${Math.round(cfg.opacity * 100)}%</span>
       `;
@@ -850,12 +1307,12 @@ let occurrenceLoad = 0;
 function renderOccurrencesList() {
   const wrap = $("#occList");
   const isAll = state.filters.scope === "all";
-  $("#occHeading").textContent = isAll ? "Tüm kitapta kesitler" : "Bu yapraktaki kesitler";
+  $("#occHeading").textContent = isAll ? t("occurrences_all_book") : t("occurrences_this_folio");
   $("#occCount").textContent = String(state.listTotal);
   wrap.innerHTML = "";
 
   if (!state.occurrences.length) {
-    wrap.innerHTML = `<div class="muted-note" style="padding:4px">Eşleşen kayıt bulunamadı.</div>`;
+    wrap.innerHTML = `<div class="muted-note" style="padding:4px">${escapeHtml(t("no_matches"))}</div>`;
     return;
   }
 
@@ -870,7 +1327,7 @@ function renderOccurrencesList() {
     }
     const item = document.createElement("div");
     item.className = "occ-item" + (state.selectedIds.has(o.id) ? " active" : "");
-    const statusIcon = (STATUS_LABELS[o.epistemic_status] || "⚪").split(" ")[0];
+    const statusIcon = getStatusLabel(o.epistemic_status).split(" ")[0];
     const pageTag = isAll ? `${(o.page_folio || o.page_id).split(" ")[0]} · ` : "";
     const locText = o.location_note || `x:${Math.round(o.x)}, y:${Math.round(o.y)}`;
     const glossParts = [o.phonetic_reading, o.turkish_meaning].filter(Boolean);
@@ -897,7 +1354,7 @@ function renderOccurrencesList() {
     pager.className = "occ-pager";
     const range = document.createElement("span");
     range.textContent = `${state.listOffset + 1}–${state.listOffset + state.occurrences.length} / ${state.listTotal}`;
-    for (const [label, step] of [["Önceki", -LIST_SIZE], ["Sonraki", LIST_SIZE]]) {
+    for (const [label, step] of [[t("pager_prev"), -LIST_SIZE], [t("pager_next"), LIST_SIZE]]) {
       const button = document.createElement("button");
       button.className = "btn btn-sm";
       button.textContent = label;
@@ -1024,7 +1481,7 @@ async function onOccurrenceClick(ev, occ, fromList = false) {
 
   state.selectedOcc = occ;
   state.contextStage = 0;
-  $("#btnContextCycle").textContent = "Çevresini göster";
+  updateContextCycleLabel();
 
   if (state.viewMode === "read") {
     setViewMode("inspect");
@@ -1040,6 +1497,42 @@ async function onOccurrenceClick(ev, occ, fromList = false) {
   savePersistedState();
 }
 
+function renderSimilarList(occ, simRes) {
+  $("#similarTitle").textContent = t("similar_title", { count: simRes.other_count });
+  $("#similarMethod").textContent = t("same_eva_label");
+  const simList = $("#similarList");
+  simList.innerHTML = "";
+  if (!simRes.similar.length) {
+    simList.innerHTML = `<div class="muted-note" style="font-size:12px">${escapeHtml(t("no_other_records"))}</div>`;
+  } else {
+    for (const s of simRes.similar) {
+      const card = document.createElement("div");
+      card.className = "sim-item";
+      const sFolio = (s.page_folio || s.page_id).split(" ")[0];
+      card.innerHTML = `
+        <img src="${cropUrl(s.id, 8)}" alt="${escapeHtml(s.label)}" />
+        <div class="sim-item-meta"><strong>${escapeHtml(sFolio)}</strong> · ${escapeHtml(s.location_note || s.label)}</div>
+      `;
+      card.addEventListener("click", () => jumpWithReturn(s));
+      simList.appendChild(card);
+    }
+  }
+
+  if (simRes.other_count > simRes.similar.length) {
+    const all = document.createElement("button");
+    all.className = "btn btn-sm";
+    all.textContent = t("search_all_btn");
+    all.onclick = () => {
+      $("#globalSearch").value = occ.eva_text || occ.label;
+      $("#searchScope").value = "all";
+      state.filters.q = $("#globalSearch").value;
+      state.filters.scope = "all";
+      loadOccurrences();
+    };
+    simList.appendChild(all);
+  }
+}
+
 async function openInspector(occ) {
   $("#emptyInspector").classList.add("hidden");
   $("#inspectorBody").classList.remove("hidden");
@@ -1048,8 +1541,8 @@ async function openInspector(occ) {
   $("#inspNumBadge").textContent = number ? `#${number}` : "•";
   $("#inspTitle").textContent = occ.label;
   const folioShort = (occ.page_folio || state.currentPage?.folio_code || occ.page_id).split(" ")[0];
-  $("#inspLocationLine").textContent = `${folioShort} · ${occ.location_note || "Konum açıklaması eklenmemiş"}`;
-  $("#inspStatusBadge").textContent = STATUS_LABELS[occ.epistemic_status] || occ.epistemic_status;
+  $("#inspLocationLine").textContent = `${folioShort} · ${occ.location_note || t("location_empty")}`;
+  $("#inspStatusBadge").textContent = getStatusLabel(occ.epistemic_status);
 
   $("#inspCropImg").src = cropUrl(occ.id, 12, !state.staticMode);
   $("#inspCoords").textContent = `x:${Math.round(occ.x)} y:${Math.round(occ.y)} · ${Math.round(occ.w)}×${Math.round(occ.h)} px`;
@@ -1068,39 +1561,8 @@ async function openInspector(occ) {
     ? queryStaticSimilar(occ, 8)
     : await api(`/api/occurrences/${occ.id}/similar?limit=8`);
   if (state.selectedOcc?.id !== occ.id) return;
-  $("#similarTitle").textContent = `Seçili örnek + diğer ${simRes.other_count} kayıt`;
-  $("#similarMethod").textContent = simRes.match_method || "Aynı EVA etiketi";
-  const simList = $("#similarList");
-  simList.innerHTML = "";
-  if (!simRes.similar.length) {
-    simList.innerHTML = `<div class="muted-note" style="font-size:12px">Başka kayıt yok.</div>`;
-  } else {
-    for (const s of simRes.similar) {
-      const card = document.createElement("div");
-      card.className = "sim-item";
-      const sFolio = (s.page_folio || s.page_id).split(" ")[0];
-      card.innerHTML = `
-        <img src="${cropUrl(s.id, 8)}" alt="${escapeHtml(s.label)}" />
-        <div class="sim-item-meta"><strong>${escapeHtml(sFolio)}</strong> · ${escapeHtml(s.location_note || s.label)}</div>
-      `;
-      card.addEventListener("click", () => jumpWithReturn(s));
-      simList.appendChild(card);
-    }
-  }
-
-  if (simRes.other_count > simRes.similar.length) {
-    const all = document.createElement("button");
-    all.className = "btn btn-sm";
-    all.textContent = "Tümünü ara";
-    all.onclick = () => {
-      $("#globalSearch").value = occ.eva_text || occ.label;
-      $("#searchScope").value = "all";
-      state.filters.q = $("#globalSearch").value;
-      state.filters.scope = "all";
-      loadOccurrences();
-    };
-    simList.appendChild(all);
-  }
+  state.lastSimRes = simRes;
+  renderSimilarList(occ, simRes);
 }
 
 async function jumpWithReturn(targetOcc) {
@@ -1146,7 +1608,7 @@ function getWikiTarget(occ, scope) {
       entityType: "occurrence",
       entityId: occ.id,
       title: `Kesit: ${occ.label} (${occ.id})`,
-      desc: "Yalnızca bu örneğe aittir; diğer yaprakları değiştirmez.",
+      desc: t("wiki_desc_occ"),
       defaultBody,
     };
   }
@@ -1158,7 +1620,7 @@ function getWikiTarget(occ, scope) {
     entityType: "form",
     entityId: occ.form_id || `form_${eva}`,
     title: `Ortak Madde: ${eva}`,
-    desc: `Tüm "${eva}" örneklerinin paylaştığı ortak sözlük maddesidir.`,
+    desc: t("wiki_desc_form", { eva }),
     defaultBody,
   };
 }
@@ -1194,7 +1656,7 @@ async function loadActiveWiki(occ = state.selectedOcc) {
   editor.value = "";
   $("#wikiPreview").textContent = "";
   $("#btnSaveWiki").disabled = true;
-  updateWikiStatusLabel("Yükleniyor…");
+  updateWikiStatusLabelKey("wiki_loading");
   $("#tabOccWiki").classList.toggle("active", state.wikiScope === "occurrence");
   $("#tabFormWiki").classList.toggle("active", state.wikiScope === "form");
   $("#wikiScopeDesc").textContent = target.desc;
@@ -1213,7 +1675,7 @@ async function loadActiveWiki(occ = state.selectedOcc) {
     $("#wikiPreview").innerHTML = renderSimpleMarkdown(text);
     $("#wikiEditor").classList.add("hidden");
     $("#wikiPreview").classList.remove("hidden");
-    updateWikiStatusLabel(exists ? "Salt-okunur" : "Henüz not yok", false);
+    updateWikiStatusLabelKey(exists ? "wiki_readonly" : "wiki_no_note_yet", false);
     return;
   }
 
@@ -1227,12 +1689,14 @@ async function loadActiveWiki(occ = state.selectedOcc) {
   editor.disabled = false;
   $("#btnSaveWiki").disabled = false;
   $("#wikiPreview").innerHTML = renderSimpleMarkdown(text);
-  updateWikiStatusLabel(draft ? "Taslak geri yüklendi" : res.exists ? "Kaydedildi" : "Yeni not", Boolean(draft));
+  updateWikiStatusLabelKey(draft ? "wiki_draft_restored" : res.exists ? "wiki_saved" : "wiki_new_note", Boolean(draft));
 }
 
-function updateWikiStatusLabel(msg, dirty = false) {
+function updateWikiStatusLabelKey(key, dirty = false) {
+  state.wikiStatusKey = key;
+  state.wikiStatusDirty = dirty;
   const el = $("#wikiStatusLabel");
-  el.textContent = msg;
+  el.textContent = t(key);
   el.classList.toggle("dirty", dirty);
 }
 
@@ -1265,17 +1729,17 @@ async function saveActiveWiki(forceOverwrite = false) {
     if (editedSinceSave) return;
     $("#wikiConflictBox").classList.add("hidden");
     $("#wikiPreview").innerHTML = renderSimpleMarkdown(content);
-    updateWikiStatusLabel("Kaydedildi ✓", false);
-    toast(state.wikiScope === "occurrence" ? "Bu kesite özel not kaydedildi" : "Ortak sözlük maddesi kaydedildi");
+    updateWikiStatusLabelKey("wiki_saved_check", false);
+    toast(state.wikiScope === "occurrence" ? t("toast_wiki_occ_saved") : t("toast_wiki_form_saved"));
   } catch (err) {
     if (load !== state.wikiLoad || target.path !== state.wikiPath) return;
     if (err.status === 409 && err.payload?.detail) {
       $("#wikiConflictDisk").textContent = err.payload.detail.current_content || "";
       $("#wikiConflictBox").classList.remove("hidden");
-      updateWikiStatusLabel("Çakışma!", true);
-      toast("Dosya dışarıda değişmiş — iki sürüm korundu.");
+      updateWikiStatusLabelKey("wiki_conflict", true);
+      toast(t("toast_wiki_conflict"));
     } else {
-      toast(`Not kaydedilemedi: ${err.message}`);
+      toast(t("toast_wiki_save_err", { msg: err.message }));
     }
   } finally {
     if (load === state.wikiLoad && target.path === state.wikiPath) $("#btnSaveWiki").disabled = false;
@@ -1288,7 +1752,7 @@ function renderCompareStrip() {
   const strip = $("#compareStrip");
   strip.innerHTML = "";
   if (!state.compareItems.length) {
-    strip.innerHTML = `<div class="empty-hint">Karşılaştırmak için sağ karttan “Masaya Ekle” düğmesine tıklayın.</div>`;
+    strip.innerHTML = `<div class="empty-hint">${escapeHtml(t("compare_empty_hint"))}</div>`;
     return;
   }
 
@@ -1300,13 +1764,13 @@ function renderCompareStrip() {
     card.innerHTML = `
       <div class="compare-card-head">
         <span>${escapeHtml(item.label)} · ${escapeHtml(folioShort)}</span>
-        <button class="icon-btn btn-rm" title="Masadan çıkar">✕</button>
+        <button class="icon-btn btn-rm" title="${escapeHtml(t("compare_remove_title"))}">✕</button>
       </div>
       <img src="${cropUrl(item.id, pad)}" alt="${escapeHtml(item.label)}" />
       <div class="compare-card-loc" title="${escapeHtml(item.location_note || "")}">${escapeHtml(item.location_note || `x:${Math.round(item.x)}, y:${Math.round(item.y)}`)}</div>
       <div class="compare-card-actions">
-        <button class="btn btn-sm btn-ctx">${pad > 10 ? "Kesit" : "Çevre"}</button>
-        <button class="btn btn-sm btn-go">Kaynağa Git</button>
+        <button class="btn btn-sm btn-ctx">${escapeHtml(pad > 10 ? t("compare_ctx_crop") : t("compare_ctx_context"))}</button>
+        <button class="btn btn-sm btn-go">${escapeHtml(t("compare_go_source"))}</button>
       </div>
     `;
     card.querySelector(".btn-rm").addEventListener("click", () => {
@@ -1372,7 +1836,7 @@ function bindDrawingEvents() {
       renderOverlay();
       return;
     }
-    const label = prompt("Yeni kesit etiketi (EVA veya gözlem adı):", "yeni_kesit");
+    const label = prompt(t("prompt_new_crop"), "new_crop");
     if (!label) {
       renderOverlay();
       return;
@@ -1392,7 +1856,7 @@ function bindDrawingEvents() {
         epistemic_status: "observation",
       }),
     });
-    toast(`Kesit oluşturuldu: ${created.label}`);
+    toast(t("toast_occ_created", { label: created.label }));
     setDrawMode("select");
     await refreshPagesAndOccurrences(created.id);
   });
@@ -1403,7 +1867,7 @@ function bindDrawingEvents() {
     const ys = state.polyPoints.map((p) => p[1]);
     const x0 = Math.min(...xs), y0 = Math.min(...ys);
     const x1 = Math.max(...xs), y1 = Math.max(...ys);
-    const label = prompt("Çokgen bölge/kesit etiketi:", "bolge_1");
+    const label = prompt(t("prompt_new_poly"), "region_1");
     if (!label) return;
     const created = await api("/api/occurrences", {
       method: "POST",
@@ -1418,7 +1882,7 @@ function bindDrawingEvents() {
         epistemic_status: "observation",
       }),
     });
-    toast(`Çokgen kaydedildi: ${created.label}`);
+    toast(t("toast_poly_saved", { label: created.label }));
     setDrawMode("select");
     await refreshPagesAndOccurrences(created.id);
   });
@@ -1452,6 +1916,11 @@ function isTypingTarget(el) {
 function bindUIEvents() {
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".dropdown")) closeAllMenus();
+  });
+
+  // Language switcher (EN | TR)
+  document.querySelectorAll(".lang-btn").forEach((b) => {
+    b.addEventListener("click", () => applyLanguage(b.dataset.lang));
   });
 
   $("#btnToggleLeft").addEventListener("click", () => setLeftCollapsed(!state.leftCollapsed));
@@ -1525,20 +1994,20 @@ function bindUIEvents() {
     closeAllMenus();
     if (state.staticMode) return;
     const res = await api("/api/import/scan", { method: "POST" });
-    toast(`Tarama tamamlandı: +${res.hires_added} yeni yaprak (${res.skipped_existing} mevcut)`);
+    toast(t("toast_scan_done", { added: res.hires_added, skipped: res.skipped_existing }));
     await refreshPagesAndOccurrences();
   });
   $("#btnIntegrity").addEventListener("click", async () => {
     closeAllMenus();
     if (state.staticMode) return;
     const res = await api("/api/integrity");
-    toast(res.ok ? `Bütünlük OK (${res.stats.pages} yaprak, ${res.stats.occurrences} kesit)` : `Hata: ${res.error_count}`);
+    toast(res.ok ? t("toast_integrity_ok", { pages: res.stats.pages, occs: res.stats.occurrences }) : t("toast_integrity_err", { count: res.error_count }));
   });
   $("#btnExport").addEventListener("click", async () => {
     closeAllMenus();
     if (state.staticMode) return;
     const res = await api("/api/export", { method: "POST" });
-    toast(`JSON dışa aktarıldı: ${res.filename}`);
+    toast(t("toast_exported", { filename: res.filename }));
   });
 
   // Retry viewer on error
@@ -1577,8 +2046,7 @@ function bindUIEvents() {
   $("#btnContextCycle").addEventListener("click", () => {
     if (!state.selectedOcc) return;
     state.contextStage = (state.contextStage + 1) % 3;
-    const labels = ["Çevresini göster", "Tam yaprağı göster", "Kesite yaklaş"];
-    $("#btnContextCycle").textContent = labels[state.contextStage];
+    updateContextCycleLabel();
     zoomToOccurrence(state.selectedOcc, state.contextStage);
   });
 
@@ -1596,7 +2064,7 @@ function bindUIEvents() {
         layer: $("#inspLayer").value,
       }),
     });
-    toast("Kesit bilgileri kaydedildi");
+    toast(t("toast_occ_saved"));
     await refreshPagesAndOccurrences(updated.id);
   });
 
@@ -1607,7 +2075,7 @@ function bindUIEvents() {
     }
     renderCompareStrip();
     setViewMode("compare");
-    toast("Karşılaştırma masasına eklendi");
+    toast(t("toast_added_compare"));
   });
 
   // Separate destructive/structural operations menu
@@ -1625,7 +2093,7 @@ function bindUIEvents() {
       method: "POST",
       body: JSON.stringify({ axis: "vertical", ratio: 0.5 }),
     });
-    toast("Kesit iki parçaya bölündü");
+    toast(t("toast_occ_split"));
     state.selectedOcc = null;
     state.selectedIds.clear();
     $("#inspectorBody").classList.add("hidden");
@@ -1637,24 +2105,24 @@ function bindUIEvents() {
     if (state.staticMode) return;
     const ids = Array.from(state.selectedIds);
     if (ids.length < 2) {
-      toast("Birleştirmek için Shift+Tık ile en az 2 kesit seçin");
+      toast(t("toast_merge_need_two"));
       return;
     }
-    const label = prompt("Birleştirilen kesit etiketi:", "birlesik");
+    const label = prompt(t("prompt_merge_label"), "merged");
     if (!label) return;
     const res = await api("/api/occurrences/merge", {
       method: "POST",
       body: JSON.stringify({ occurrence_ids: ids, label }),
     });
-    toast("Kesitler birleştirildi");
+    toast(t("toast_occ_merged"));
     await refreshPagesAndOccurrences(res.merged_id);
   });
   $("#btnDeleteOcc").addEventListener("click", async () => {
     closeAllMenus();
     if (state.staticMode || !state.selectedOcc) return;
-    if (!confirm(`"${state.selectedOcc.label}" kesitini silmek istiyor musunuz?`)) return;
+    if (!confirm(t("confirm_delete_crop", { label: state.selectedOcc.label }))) return;
     await api(`/api/occurrences/${state.selectedOcc.id}`, { method: "DELETE" });
-    toast("Kesit silindi");
+    toast(t("toast_occ_deleted"));
     state.selectedOcc = null;
     state.selectedIds.clear();
     $("#inspectorBody").classList.add("hidden");
@@ -1693,7 +2161,7 @@ function bindUIEvents() {
   $("#wikiEditor").addEventListener("input", () => {
     if (!state.wikiPath) return;
     const persisted = storeDraft(state.wikiPath, { content: $("#wikiEditor").value, baseHash: state.wikiHash });
-    updateWikiStatusLabel(persisted ? "Taslak bu tarayıcıda saklandı" : "Taslak yalnızca bu oturumda", true);
+    updateWikiStatusLabelKey(persisted ? "wiki_draft_browser" : "wiki_draft_session", true);
   });
 
   $("#btnSaveWiki").addEventListener("click", () => saveActiveWiki(false));
@@ -1721,6 +2189,7 @@ function bindUIEvents() {
 
 /* ---------- BOOTSTRAP ---------- */
 async function bootstrap() {
+  state.lang = loadSavedLang();
   const runtime = await detectRuntimeMode();
   state.staticMode = runtime.staticMode;
   state.bundle = runtime.bundle;
@@ -1731,6 +2200,7 @@ async function bootstrap() {
   } else {
     applyStaticModeUI();
   }
+  applyLanguage(state.lang, false);
 
   const saved = loadPersistedState();
   if (saved) {
@@ -1816,5 +2286,5 @@ async function bootstrap() {
 
 bootstrap().catch((err) => {
   console.error(err);
-  showViewerError("Stüdyo başlatılamadı.", err.message);
+  showViewerError(t("boot_failed"), err.message);
 });
